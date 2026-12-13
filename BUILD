@@ -74,6 +74,7 @@ cc_test(
     srcs = [
         "test/nvs_test_environment.cpp",
         "test/prefs_test.cpp",
+        "test/retained_pref_test.cpp",
     ],
     includes = ["src"],
     linkstatic = 1,

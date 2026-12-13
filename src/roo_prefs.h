@@ -6,6 +6,7 @@
 
 #include "roo_prefs/collection.h"
 #include "roo_prefs/pref.h"
+#include "roo_prefs/retained_pref.h"
 #include "roo_prefs/status.h"
 #include "roo_prefs/store/preferences_store.h"
 #include "roo_prefs/transaction.h"

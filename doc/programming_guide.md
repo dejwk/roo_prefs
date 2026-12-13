@@ -236,6 +236,59 @@ Serial.println(target_pool_temp.get());    // 28.0
 Check the boolean return value of `set()` and `clear()` whenever the setting is
 important for correct operation.
 
+### Caching preferences across deep sleep
+
+Use `RetainedPref<T>` for a scalar setting that you read on every wake and
+rarely change. It works with any supported store. The only platform-specific
+part is providing memory that survives the chosen sleep mode and deciding
+when that memory is valid. The preference itself has no sleep API dependency.
+
+The application owns one `Cache` per setting. Put the cache in retained
+memory and construct the collection and preference normally on every boot.
+For example, on an ESP32 with RTC memory enabled during deep sleep, use
+`RTC_DATA_ATTR` on the cache declaration.
+
+```cpp
+#include "esp_attr.h"
+#include "roo_prefs.h"
+
+using Interval = roo_prefs::RetainedPref<uint32_t>;
+RTC_DATA_ATTR Interval::Cache interval_cache{};
+
+roo_prefs::Collection sensor("sensor");
+Interval interval(sensor, "interval_ms", interval_cache, 5000);
+
+uint32_t ReadIntervalAtStartup(bool retained_memory_valid) {
+  if (!retained_memory_valid) interval_cache = {};
+  return interval.get();
+}
+```
+
+On other chips, use the platform's retained memory declaration for
+`interval_cache`. The cache is a trivial structure containing a `T` and
+one state byte, plus alignment padding. Use `sizeof(Interval::Cache)` to
+check its footprint. Supported types are `bool`, signed and unsigned
+fixed-width integers from 8 to 64 bits, `float` and `double`.
+
+- **Startup.** Zero-initialize the cache on cold boot. Clear it with
+  `interval_cache = {};` whenever retention is uncertain, even on a boot
+  that skips the setting. Preserve it across trusted deep-sleep wakes.
+  Construction leaves the cache untouched.
+- **Reads.** The first `get()` or `isSet()` on an empty cache checks storage.
+  A cached value or confirmed absence avoids opening the collection on
+  subsequent wakes. An absent key uses the current default. A read error
+  returns the default or `false` and the next access retries.
+- **Changes.** `set()` and `clear()` use the same persistent representation
+  as `Pref<T>` and write synchronously. An explicitly stored default counts
+  as set. A failed update returns `false` and invalidates the cache.
+
+Keep the collection, key and cache alive for the lifetime of the preference.
+Serialize access through one owner. Reset the cache before reusing it for
+another setting or after an external write, migration or erase. The library
+trusts cached values and cannot detect stale or corrupted retained memory.
+Use [transactions](#transactions) directly when you need explicit storage
+error reporting.
+
 ### Text preferences
 
 Use `roo_prefs::String` when the stored text value should be exposed as
