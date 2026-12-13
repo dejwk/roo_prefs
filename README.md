@@ -39,6 +39,17 @@ const std::string& GetWiFiPassword() {
 }
 ```
 
+## Keeping a preference cached across deep sleep
+
+Use [`RetainedPref<T>`](doc/programming_guide.md#caching-preferences-across-deep-sleep)
+for a scalar setting that you read on every wake. The application places
+one small cache per setting in memory that survives sleep. A warm read
+skips storage, and updates still write through to the usual backend.
+
+The [DeepSleep example](examples/DeepSleep/DeepSleep.ino) uses ESP32 RTC
+memory for a sampling interval. On other platforms, supply the cache using
+the board's own retained memory facility.
+
 ## Optional filesystem backend
 
 `roo_prefs::FilesystemStore` stores preferences in any writable

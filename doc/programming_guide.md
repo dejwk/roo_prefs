@@ -264,6 +264,11 @@ uint32_t ReadIntervalAtStartup(bool retained_memory_valid) {
 }
 ```
 
+The [DeepSleep sketch](../examples/DeepSleep/DeepSleep.ino) prints the
+interval on each ESP32 wake. The first lookup checks storage. Later timer
+wakes reuse the cache even when the key is absent and the interval comes
+from the default.
+
 On other chips, use the platform's retained memory declaration for
 `interval_cache`. The cache is a trivial structure containing a `T` and
 one state byte, plus alignment padding. Use `sizeof(Interval::Cache)` to
