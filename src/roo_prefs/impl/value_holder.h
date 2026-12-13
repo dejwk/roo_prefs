@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <utility>
 
 #include "roo_backport.h"
 #include "roo_backport/string_view.h"
@@ -138,7 +139,11 @@ class ValueHolder<::String> {
       value_.remove(0);
       return;
     }
-    value_ = ::String(value.data(), value.size());
+    // Some Arduino cores expose the length overload only on concat().
+    // Build the replacement first because the view may point into value_.
+    ::String replacement;
+    replacement.concat(value.data(), value.size());
+    value_ = std::move(replacement);
   }
 
   bool equals(roo::string_view other) const {

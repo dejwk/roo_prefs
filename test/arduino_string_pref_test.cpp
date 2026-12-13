@@ -37,8 +37,7 @@ TEST(PrefsTest, ArduinoStringMixedSetTypes) {
   EXPECT_TRUE(pref_c_str_reader.isSet());
   EXPECT_STREQ(c_str, pref_c_str_reader.get().c_str());
 
-  std::string owned =
-      "Owned std::string content, long enough for persistence.";
+  std::string owned = "Owned std::string content, long enough for persistence.";
   EXPECT_TRUE(pref_writer.set(owned));
 
   ArduinoString pref_std_string_reader(col, "ard_mix");
@@ -52,6 +51,15 @@ TEST(PrefsTest, ArduinoStringMixedSetTypes) {
   ArduinoString pref_view_reader(col, "ard_mix");
   EXPECT_TRUE(pref_view_reader.isSet());
   EXPECT_STREQ("View string", pref_view_reader.get().c_str());
+}
+
+// Verifies that a view into the current value is copied before replacement
+// and stops at its declared length even when the source has trailing data.
+TEST(PrefsTest, ArduinoStringHolderCopiesOwnSubstring) {
+  internal::ValueHolder<::String> holder{::String(test_string)};
+  holder.set(roo::string_view(holder.get().c_str() + 5, 6));
+  EXPECT_EQ(6u, holder.get().length());
+  EXPECT_STREQ("string", holder.get().c_str());
 }
 
 // Verifies that assigning an empty view clears a populated Arduino string.
